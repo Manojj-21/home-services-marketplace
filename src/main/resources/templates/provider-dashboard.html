@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Provider Dashboard</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .card { border: 1px solid #ddd; padding: 20px; margin: 10px 0; border-radius: 8px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #2196F3; color: white; }
+        .btn { padding: 8px 16px; margin: 5px; text-decoration: none; color: white; border-radius: 4px; }
+        .btn-primary { background-color: #4CAF50; }
+        .btn-danger { background-color: #f44336; }
+        .status { padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .ASSIGNED { background-color: #2196F3; color: white; }
+        .IN_PROGRESS { background-color: #9C27B0; color: white; }
+        .COMPLETED { background-color: #4CAF50; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Provider Dashboard</h1>
+    <div class="card">
+        <h2 th:text="${provider.name}"></h2>
+        <p><strong>Service Type:</strong> <span th:text="${provider.serviceType}"></span></p>
+        <p><strong>Status:</strong> <span th:text="${provider.available ? 'Available' : 'Unavailable'}"></span></p>
+    </div>
+
+    <div class="card">
+        <h3>My Bookings</h3>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Address</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            <tr th:each="booking : ${bookings}">
+                <td th:text="${booking.id}"></td>
+                <td th:text="${booking.customerName}"></td>
+                <td th:text="${booking.serviceType}"></td>
+                <td th:text="${booking.address}"></td>
+                <td><span th:class="'status ' + ${booking.status}" th:text="${booking.status}"></span></td>
+                <td>
+                    <a th:href="@{/bookings/{id}(id=${booking.id})}" class="btn btn-primary">View</a>
+                    <button th:if="${booking.status.name() == 'ASSIGNED'}" 
+                            class="btn btn-danger" 
+                            th:onclick="'rejectBooking(' + ${booking.id} + ')'">Reject</button>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <script>
+        async function rejectBooking(bookingId) {
+            const reason = prompt('Enter rejection reason:');
+            if (!reason) return;
+            const response = await fetch(`/api/bookings/${bookingId}/reject`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason, actor: 'PROVIDER' })
+            });
+            if (response.ok) location.reload();
+        }
+    </script>
+</body>
+</html>

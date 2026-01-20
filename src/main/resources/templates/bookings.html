@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Bookings</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        .btn { padding: 8px 16px; margin: 5px; text-decoration: none; color: white; border-radius: 4px; }
+        .btn-primary { background-color: #4CAF50; }
+        .btn-secondary { background-color: #008CBA; }
+        .status { padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .PENDING { background-color: #FFA500; color: white; }
+        .ASSIGNED { background-color: #2196F3; color: white; }
+        .IN_PROGRESS { background-color: #9C27B0; color: white; }
+        .COMPLETED { background-color: #4CAF50; color: white; }
+        .CANCELLED { background-color: #f44336; color: white; }
+        .REJECTED { background-color: #FF5722; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Home Services Marketplace</h1>
+    <a href="/bookings/new" class="btn btn-primary">Create New Booking</a>
+    <a href="/admin" class="btn btn-secondary">Admin Panel</a>
+    
+    <h2>All Bookings</h2>
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Provider</th>
+            <th>Created</th>
+            <th>Actions</th>
+        </tr>
+        <tr th:each="booking : ${bookings}">
+            <td th:text="${booking.id}"></td>
+            <td th:text="${booking.customerName}"></td>
+            <td th:text="${booking.serviceType}"></td>
+            <td><span th:class="'status ' + ${booking.status}" th:text="${booking.status}"></span></td>
+            <td th:text="${booking.providerName ?: 'Not assigned'}"></td>
+            <td th:text="${#temporals.format(booking.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+            <td><a th:href="@{/bookings/{id}(id=${booking.id})}" class="btn btn-secondary">View</a></td>
+        </tr>
+    </table>
+</body>
+</html>

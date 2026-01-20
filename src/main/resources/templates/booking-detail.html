@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Booking Details</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .card { border: 1px solid #ddd; padding: 20px; margin: 10px 0; border-radius: 8px; }
+        .btn { padding: 8px 16px; margin: 5px; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        .btn-success { background-color: #4CAF50; }
+        .btn-danger { background-color: #f44336; }
+        .btn-warning { background-color: #FF9800; }
+        .status { padding: 8px 16px; border-radius: 4px; font-weight: bold; display: inline-block; }
+        .PENDING { background-color: #FFA500; color: white; }
+        .ASSIGNED { background-color: #2196F3; color: white; }
+        .IN_PROGRESS { background-color: #9C27B0; color: white; }
+        .COMPLETED { background-color: #4CAF50; color: white; }
+        .CANCELLED { background-color: #f44336; color: white; }
+        .REJECTED { background-color: #FF5722; color: white; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Booking Details</h1>
+    <a href="/bookings">← Back to Bookings</a>
+
+    <div class="card">
+        <h2>Booking #<span th:text="${booking.id}"></span></h2>
+        <p><strong>Customer:</strong> <span th:text="${booking.customerName}"></span></p>
+        <p><strong>Service:</strong> <span th:text="${booking.serviceType}"></span></p>
+        <p><strong>Address:</strong> <span th:text="${booking.address}"></span></p>
+        <p><strong>Status:</strong> <span th:class="'status ' + ${booking.status}" th:text="${booking.status}"></span></p>
+        <p><strong>Provider:</strong> <span th:text="${booking.providerName ?: 'Not assigned'}"></span></p>
+        <p><strong>Created:</strong> <span th:text="${#temporals.format(booking.createdAt, 'yyyy-MM-dd HH:mm')}"></span></p>
+        <p th:if="${booking.notes}"><strong>Notes:</strong> <span th:text="${booking.notes}"></span></p>
+
+        <div th:if="${booking.status.name() == 'ASSIGNED'}">
+            <button class="btn btn-success" onclick="updateStatus('IN_PROGRESS')">Start Service</button>
+            <button class="btn btn-danger" onclick="rejectBooking()">Reject</button>
+        </div>
+
+        <div th:if="${booking.status.name() == 'IN_PROGRESS'}">
+            <button class="btn btn-success" onclick="updateStatus('COMPLETED')">Mark Complete</button>
+        </div>
+
+        <div th:if="${booking.status.name() == 'PENDING' || booking.status.name() == 'ASSIGNED' || booking.status.name() == 'IN_PROGRESS'}">
+            <button class="btn btn-danger" onclick="cancelBooking()">Cancel Booking</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Booking History</h3>
+        <table>
+            <tr>
+                <th>Timestamp</th>
+                <th>From Status</th>
+                <th>To Status</th>
+                <th>Actor</th>
+                <th>Reason</th>
+            </tr>
+            <tr th:each="event : ${history}">
+                <td th:text="${#temporals.format(event.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                <td th:text="${event.fromStatus ?: '-'}"></td>
+                <td th:text="${event.toStatus}"></td>
+                <td th:text="${event.actor}"></td>
+                <td th:text="${event.reason}"></td>
+            </tr>
+        </table>
+    </div>
+
+    <script th:inline="javascript">
+        const bookingId = [[${booking.id}]];
+
+        async function updateStatus(status) {
+            const reason = prompt('Enter reason (optional):') || '';
+            const response = await fetch(`/api/bookings/${bookingId}/status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status, reason, actor: 'PROVIDER' })
+            });
+            if (response.ok) location.reload();
+        }
+
+        async function cancelBooking() {
+            const reason = prompt('Enter cancellation reason:');
+            if (!reason) return;
+            const response = await fetch(`/api/bookings/${bookingId}/cancel`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason, actor: 'CUSTOMER' })
+            });
+            if (response.ok) location.reload();
+        }
+
+        async function rejectBooking() {
+            const reason = prompt('Enter rejection reason:');
+            if (!reason) return;
+            const response = await fetch(`/api/bookings/${bookingId}/reject`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason, actor: 'PROVIDER' })
+            });
+            if (response.ok) location.reload();
+        }
+    </script>
+</body>
+</html>

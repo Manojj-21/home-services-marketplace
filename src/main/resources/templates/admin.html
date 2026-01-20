@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Admin Panel</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .card { border: 1px solid #ddd; padding: 20px; margin: 10px 0; border-radius: 8px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f44336; color: white; }
+        .btn { padding: 8px 16px; margin: 5px; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        .btn-primary { background-color: #4CAF50; }
+        .btn-warning { background-color: #FF9800; }
+        .status { padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .PENDING { background-color: #FFA500; color: white; }
+        .ASSIGNED { background-color: #2196F3; color: white; }
+        .IN_PROGRESS { background-color: #9C27B0; color: white; }
+        .COMPLETED { background-color: #4CAF50; color: white; }
+        .CANCELLED { background-color: #f44336; color: white; }
+        .REJECTED { background-color: #FF5722; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Admin Panel</h1>
+    <a href="/bookings">← Back to Bookings</a>
+
+    <div class="card">
+        <h2>All Bookings</h2>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Status</th>
+                <th>Provider</th>
+                <th>Actions</th>
+            </tr>
+            <tr th:each="booking : ${bookings}">
+                <td th:text="${booking.id}"></td>
+                <td th:text="${booking.customerName}"></td>
+                <td th:text="${booking.serviceType}"></td>
+                <td><span th:class="'status ' + ${booking.status}" th:text="${booking.status}"></span></td>
+                <td th:text="${booking.providerName ?: 'Not assigned'}"></td>
+                <td>
+                    <button class="btn btn-primary" th:onclick="'assignProvider(' + ${booking.id} + ')'">Assign</button>
+                    <button class="btn btn-warning" th:onclick="'overrideStatus(' + ${booking.id} + ')'">Override</button>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Providers</h2>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Service Type</th>
+                <th>Available</th>
+                <th>Actions</th>
+            </tr>
+            <tr th:each="provider : ${providers}">
+                <td th:text="${provider.id}"></td>
+                <td th:text="${provider.name}"></td>
+                <td th:text="${provider.serviceType}"></td>
+                <td th:text="${provider.available ? 'Yes' : 'No'}"></td>
+                <td>
+                    <a th:href="@{/providers/{id}(id=${provider.id})}" class="btn btn-primary">View Dashboard</a>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <script th:inline="javascript">
+        const providers = [[${providers}]];
+
+        async function assignProvider(bookingId) {
+            const providerList = providers.map(p => `${p.id}: ${p.name} (${p.serviceType})`).join('\n');
+            const providerId = prompt(`Select Provider ID:\n${providerList}`);
+            if (!providerId) return;
+
+            const response = await fetch(`/api/bookings/${bookingId}/assign`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ providerId: parseInt(providerId) })
+            });
+            if (response.ok) location.reload();
+            else alert('Failed to assign provider');
+        }
+
+        async function overrideStatus(bookingId) {
+            const status = prompt('Enter new status (PENDING, ASSIGNED, IN_PROGRESS, COMPLETED, CANCELLED, REJECTED):');
+            if (!status) return;
+            const reason = prompt('Enter reason for override:');
+            if (!reason) return;
+
+            const response = await fetch(`/api/bookings/${bookingId}/override`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status, reason })
+            });
+            if (response.ok) location.reload();
+            else alert('Failed to override status');
+        }
+    </script>
+</body>
+</html>
